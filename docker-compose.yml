@@ -1,0 +1,48 @@
+services:
+  parser:
+    build: .
+    volumes:
+      - ${DATA_FED_DIR:-./data/fed}:/app/data/fed
+      - ${DATA_KAD_DIR:-./data/kad}:/app/data/kad
+    environment:
+      - DATABASE_URL=${DATABASE_URL:-postgresql://user:pass@db:5432/bankruptcy}
+      - DATA_FED_DIR=/app/data/fed
+      - DATA_KAD_DIR=/app/data/kad
+      - FEDRESURS_ONLY=${FEDRESURS_ONLY:-false}
+      - KAD_ONLY=${KAD_ONLY:-false}
+      - LOG_TO_FILE=${LOG_TO_FILE:-false}
+      - LOG_FILE_PATH=${LOG_FILE_PATH:-parser.log}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - PLAYWRIGHT_HEADLESS=${PLAYWRIGHT_HEADLESS:-true}
+      - PROXY_SERVER=${PROXY_SERVER:-}
+      - PARSER_MAX_RETRIES=${PARSER_MAX_RETRIES:-3}
+      - PARSER_RETRY_BASE_DELAY=${PARSER_RETRY_BASE_DELAY:-1.0}
+      - PARSER_MIN_DELAY=${PARSER_MIN_DELAY:-2.0}
+      - PARSER_MAX_DELAY=${PARSER_MAX_DELAY:-5.0}
+      - PARSER_CONCURRENCY=${PARSER_CONCURRENCY:-1}
+      - PARSER_PAGE_TIMEOUT_MS=${PARSER_PAGE_TIMEOUT_MS:-60000}
+      - PARSER_SLOW_MO_MS=${PARSER_SLOW_MO_MS:-250}
+    depends_on:
+      db:
+        condition: service_healthy
+    shm_size: "1gb"
+
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-bankruptcy}
+      POSTGRES_USER: ${POSTGRES_USER:-user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pass}
+    ports:
+      - "${POSTGRES_PORT:-5438}:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-user} -d ${POSTGRES_DB:-bankruptcy}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pg_data:
+
